@@ -48,6 +48,9 @@ punctuation, composition, and spelling suggestions without changing your Fcitx5
 profile. A pass here checks the engine; it does not replace a live typing test
 in each desktop application.
 
+GitHub Actions runs the same CMake/Ninja/`ctest` sequence inside Arch Linux so
+the job has Fcitx5 5.1.22 or newer, matching this project's Omarchy target.
+
 ## Install for one user
 
 These commands copy only the built addon and its Fcitx5 metadata. They do not
