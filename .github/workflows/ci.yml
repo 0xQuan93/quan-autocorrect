@@ -1,0 +1,46 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    # Build inside Arch so Fcitx5 meets find_package(Fcitx5Core 5.1.22), matching
+    # the Omarchy target. Ubuntu LTS packages are older and cannot configure.
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build and test on Arch Linux
+        run: |
+          docker run --rm \
+            -v "$PWD":/src \
+            -w /src \
+            archlinux:latest \
+            bash -lc '
+              set -euo pipefail
+              pacman-key --init
+              pacman-key --populate archlinux
+              pacman -Syu --noconfirm
+              pacman -S --noconfirm --needed \
+                base-devel \
+                cmake \
+                ninja \
+                python \
+                fcitx5 \
+                enchant \
+                hunspell \
+                hunspell-en_us
+              rm -rf build
+              cmake -S . -B build -G Ninja
+              cmake --build build
+              ctest --test-dir build --output-on-failure
+            '
