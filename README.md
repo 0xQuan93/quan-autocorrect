@@ -1,7 +1,7 @@
 # Quan Autocorrect
 
 A local English autocorrect input method for Fcitx5 on Linux. It uses an
-explicit list of 173 common typo forms, so unknown words remain unchanged.
+explicit list of 212 common typo forms, so unknown words remain unchanged.
 Nothing is sent over the network or logged. It was built for Omarchy and
 tested on Fcitx5 5.1.22 with Wayland.
 

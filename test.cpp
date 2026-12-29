@@ -42,12 +42,16 @@ int main() {
             for (auto pair : std::vector<std::pair<std::string, std::string>>{
                     {"teh ", "the "}, {"Teh ", "The "}, {"TEH ", "THE "},
                     {"tEh ", "tEh "}, {"dont ", "don't "}, {"alot ", "a lot "},
+                    {"Alot ", "A lot "}, {"ALOT ", "A LOT "},
                     {"jsut udpated teh porject ", "just updated the project "},
                     {"fucntion retrun requset resposne ", "function return request response "},
+                    {"beleiving seperated lenght knowlege ", "believing separated length knowledge "},
+                    {"recomend reciever independantly ", "recommend receiver independently "},
                     {"teh, teh! teh? teh; ", "the, the! the? the; "},
                     {"Teh! TEH? tEh, ", "The! THE? tEh, "},
                     {"Quan Zephyr Solana WaveWarZ ", "Quan Zephyr Solana WaveWarZ "},
                     {"teh.com teh@example.com teh_file teh123 /teh/path ", "teh.com teh@example.com teh_file teh123 /teh/path "},
+                    {"teh:v1.2.3 teh.conf ", "teh:v1.2.3 teh.conf "},
                     {"hello, teh world ", "hello, the world "},
                     {"teh. ", "teh. "}, {std::string(80, 'a') + " ", std::string(80, 'a') + " "}}) {
                 Client client(instance.inputContextManager());
@@ -56,13 +60,22 @@ int main() {
             }
             for (auto flag : {CapabilityFlag::Password, CapabilityFlag::Sensitive,
                               CapabilityFlag::Terminal, CapabilityFlag::NoSpellCheck,
-                              CapabilityFlag::Url, CapabilityFlag::Email, CapabilityFlag::Disable}) {
+                              CapabilityFlag::Url, CapabilityFlag::Email, CapabilityFlag::Disable,
+                              CapabilityFlag::Digit, CapabilityFlag::Number}) {
                 Client client(instance.inputContextManager());
                 client.setCapabilityFlags(CapabilityFlags(CapabilityFlag::Preedit) | flag);
                 type(engine, client, "teh ");
                 require(client.text == "teh ", "excluded field was corrected");
             }
-            for (auto app : {"Alacritty", "com.mitchellh.ghostty", "code", "kitty", "foot", "org.kde.konsole"}) {
+            {
+                Client client(instance.inputContextManager());
+                client.setCapabilityFlags(CapabilityFlags{});
+                type(engine, client, "teh ");
+                require(client.text == "teh ", "field without Preedit was corrected");
+            }
+            for (auto app : {"Alacritty", "com.mitchellh.ghostty", "code", "kitty", "foot",
+                             "org.kde.konsole", "org.wezfurlong.wezterm", "neovim", "nvim",
+                             "emacs", "jetbrains-idea", "xfce4-terminal"}) {
                 Client client(instance.inputContextManager(), app);
                 type(engine, client, "teh ");
                 require(client.text == "teh ", "excluded application was corrected");
