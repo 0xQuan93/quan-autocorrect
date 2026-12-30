@@ -75,14 +75,18 @@ int main() {
                     out << "badline\n";
                     out << "\n";
                 }
-                quan::loadUserCorrections();
                 Client overrideClient(instance.inputContextManager());
+                InputContextEvent activateEvent(&overrideClient, EventType::InputContextFocusIn);
+                engine.activate(InputMethodEntry("english-autocorrect", "English Autocorrect", "en_US", "quan-autocorrect"),
+                                activateEvent);
                 type(engine, overrideClient, "teh zztypo unknown ");
                 require(overrideClient.text == "zee zz word unknown ",
                         "user corrections failed: " + overrideClient.text);
                 std::filesystem::remove(dir / "corrections");
-                quan::loadUserCorrections();
                 Client restored(instance.inputContextManager());
+                InputContextEvent restoreEvent(&restored, EventType::InputContextFocusIn);
+                engine.activate(InputMethodEntry("english-autocorrect", "English Autocorrect", "en_US", "quan-autocorrect"),
+                                restoreEvent);
                 type(engine, restored, "teh ");
                 require(restored.text == "the ", "builtins not restored after removing user file");
             }

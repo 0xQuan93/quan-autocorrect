@@ -194,6 +194,10 @@ public:
         loadUserCorrections();
         instance_->inputContextManager().registerProperty("quan-autocorrect", &factory_);
     }
+    void activate(const InputMethodEntry &, InputContextEvent &) override {
+        // Reload so edits apply after switching away and back, without restarting Fcitx5.
+        loadUserCorrections();
+    }
     bool eligible(InputContext *ic) const {
         auto flags = ic->capabilityFlags();
         const auto excluded = CapabilityFlags(CapabilityFlag::PasswordOrSensitive) | CapabilityFlag::Terminal |
