@@ -1,5 +1,7 @@
 #include <algorithm>
 #include <cctype>
+#include <cstdlib>
+#include <fstream>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -18,7 +20,9 @@ using namespace fcitx;
 
 namespace quan {
 // Explicit, conservative replacements. Unknown words are never guessed.
-const std::unordered_map<std::string, std::string> corrections = {
+// Optional local overrides load from $XDG_CONFIG_HOME/quan-autocorrect/corrections
+// (or ~/.config/quan-autocorrect/corrections) without networking.
+const std::unordered_map<std::string, std::string> builtinCorrections = {
     {"teh", "the"}, {"hte", "the"}, {"thier", "their"},
     {"recieve", "receive"}, {"recieved", "received"}, {"recieving", "receiving"},
     {"reciever", "receiver"},
@@ -109,6 +113,44 @@ const std::unordered_map<std::string, std::string> corrections = {
     {"yeild", "yield"}, {"yuo", "you"}, {"yuor", "your"}
 };
 
+std::unordered_map<std::string, std::string> corrections = builtinCorrections;
+
+std::string configHome() {
+    if (const char *xdg = std::getenv("XDG_CONFIG_HOME"); xdg && *xdg)
+        return xdg;
+    if (const char *home = std::getenv("HOME"); home && *home)
+        return std::string(home) + "/.config";
+    return {};
+}
+
+// Merge local overrides. First token is the typo form; the rest of the line is
+// the replacement (so multi-word fixes like "a lot" work). Blank lines and
+// '#' comments are ignored. Typos are matched case-insensitively like builtins.
+void loadUserCorrections() {
+    corrections = builtinCorrections;
+    auto home = configHome();
+    if (home.empty()) return;
+    std::ifstream in(home + "/quan-autocorrect/corrections");
+    if (!in) return;
+    std::string line;
+    while (std::getline(in, line)) {
+        auto start = line.find_first_not_of(" \t");
+        if (start == std::string::npos || line[start] == '#') continue;
+        auto end = line.find_last_not_of(" \t\r");
+        line = line.substr(start, end - start + 1);
+        auto split = line.find_first_of(" \t");
+        if (split == std::string::npos) continue;
+        auto typo = line.substr(0, split);
+        auto rest = line.find_first_not_of(" \t", split);
+        if (rest == std::string::npos) continue;
+        auto replacement = line.substr(rest);
+        if (typo.empty() || replacement.empty()) continue;
+        std::transform(typo.begin(), typo.end(), typo.begin(),
+                       [](unsigned char c) { return std::tolower(c); });
+        corrections[typo] = replacement;
+    }
+}
+
 std::string corrected(const std::string &word) {
     auto lower = word;
     std::transform(lower.begin(), lower.end(), lower.begin(),
@@ -149,6 +191,7 @@ private:
 class Engine : public InputMethodEngine {
 public:
     explicit Engine(Instance *instance) : instance_(instance) {
+        loadUserCorrections();
         instance_->inputContextManager().registerProperty("quan-autocorrect", &factory_);
     }
     bool eligible(InputContext *ic) const {

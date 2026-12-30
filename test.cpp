@@ -1,5 +1,7 @@
 #include "autocorrect.cpp"
 #include <fcitx-utils/eventdispatcher.h>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <stdexcept>
 
@@ -38,6 +40,7 @@ int main() {
     int result = 0;
     instance.eventDispatcher().schedule([&]() {
         try {
+            // Builtins alone: no user file yet.
             quan::Engine engine(&instance);
             for (auto pair : std::vector<std::pair<std::string, std::string>>{
                     {"teh ", "the "}, {"Teh ", "The "}, {"TEH ", "THE "},
@@ -57,6 +60,31 @@ int main() {
                 Client client(instance.inputContextManager());
                 type(engine, client, pair.first);
                 require(client.text == pair.second, "typing failed: " + pair.first + " => " + client.text);
+            }
+            // Local overrides under XDG_CONFIG_HOME: add a form and replace a builtin.
+            {
+                const char *xdg = std::getenv("XDG_CONFIG_HOME");
+                require(xdg && *xdg, "XDG_CONFIG_HOME unset for user-correction test");
+                auto dir = std::filesystem::path(xdg) / "quan-autocorrect";
+                std::filesystem::create_directories(dir);
+                {
+                    std::ofstream out(dir / "corrections");
+                    out << "# test overrides\n";
+                    out << "teh zee\n";
+                    out << "  zztypo   zz word  \n";
+                    out << "badline\n";
+                    out << "\n";
+                }
+                quan::loadUserCorrections();
+                Client overrideClient(instance.inputContextManager());
+                type(engine, overrideClient, "teh zztypo unknown ");
+                require(overrideClient.text == "zee zz word unknown ",
+                        "user corrections failed: " + overrideClient.text);
+                std::filesystem::remove(dir / "corrections");
+                quan::loadUserCorrections();
+                Client restored(instance.inputContextManager());
+                type(engine, restored, "teh ");
+                require(restored.text == "the ", "builtins not restored after removing user file");
             }
             for (auto flag : {CapabilityFlag::Password, CapabilityFlag::Sensitive,
                               CapabilityFlag::Terminal, CapabilityFlag::NoSpellCheck,
@@ -128,7 +156,7 @@ int main() {
                 key(engine, client, Key("e"));
                 require(client.text == "é", "Compose sequence failed: " + client.text);
             }
-            std::cout << "PASS: corrections, case, literal tokens, excluded fields/apps, Escape, Backspace, shortcuts, context isolation, native spelling suggestions\n";
+            std::cout << "PASS: corrections, user overrides, case, literal tokens, excluded fields/apps, Escape, Backspace, shortcuts, context isolation, native spelling suggestions\n";
         } catch (const std::exception &e) { std::cerr << e.what() << '\n'; result = 1; }
         instance.exit();
     });
