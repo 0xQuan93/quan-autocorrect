@@ -13,6 +13,12 @@ tested on Fcitx5 5.1.22 with Wayland.
   words literal. Periods and colons do not trigger correction.
 - Bypasses password and sensitive fields, URLs, email fields, terminals, and
   recognized code editors.
+- Optional local overrides in
+  `$XDG_CONFIG_HOME/quan-autocorrect/corrections` (or
+  `~/.config/quan-autocorrect/corrections`): one `typo replacement` per line,
+  `#` comments allowed. User entries override the built-in list for that typo
+  and stay on disk only. Restart Fcitx5 (or switch away from and back to the
+  method) after editing the file.
 - Press **Escape** before Space to keep a spelling. Press **Ctrl+Alt+S** while
   composing a word for Hunspell suggestions, then **Alt+1–5** to choose one.
 - Switch input methods with your Fcitx5 trigger, commonly **Ctrl+Space**.
